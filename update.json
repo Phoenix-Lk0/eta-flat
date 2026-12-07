@@ -1,0 +1,11 @@
+{
+  "version": "4.2.0",
+  "versionCode": 2026120701,
+  "publishedAt": "2026-12-07",
+  "changelog": "1. 富格式新增 image_search 搜图、eta-gallery 叠卡浏览与 eta-ui 直跳\n2. 新增插件连接器中心（Custom Web Connector）、Web 登录态授权与权限详情管理\n3. 新增纯本地崩溃捕获自救页（CrashReportStore）与一键诊断包导出\n4. 新增外链安全跳转策略（SafeUriHandlerHost）与共存版系统作用域完全隔离\n5. 更新机制切换为仓内 update.json + 多路国内实时镜像，安装包统一由双网盘分发",
+  "quarkUrl": "https://pan.quark.cn/s/402523643d68",
+  "quarkPasscode": "",
+  "baiduUrl": "https://pan.baidu.com/s/1zrte_j3EfO3IE7GxD2kMuQ?pwd=af50",
+  "baiduPasscode": "af50",
+  "homepage": "https://github.com/ZhengNan-dev/eta-flat/blob/feat/chat-flat-rich-ui/CHANGELOG.md"
+}
