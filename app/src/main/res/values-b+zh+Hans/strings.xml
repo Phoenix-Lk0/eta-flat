@@ -1583,6 +1583,16 @@
   <string name="crash_resume_dialog_title">检测到上次应用意外退出</string>
   <string name="crash_resume_dialog_summary">已自动保存本地诊断报告（%1$s），可复制或分享发送至反馈群以便排查。</string>
   <string name="crash_resume_dismiss">忽略</string>
+  <string name="crash_overlay_title">Eta Flat 发生闪退</string>
+  <string name="crash_overlay_copy_log">复制完整日志</string>
+  <string name="crash_overlay_open_detail">详情 / 分享</string>
+  <string name="crash_overlay_close">关闭</string>
+  <string name="crash_log_path_label">本地日志路径（点击复制）：</string>
+  <string name="crash_path_copied_toast">日志路径已复制到剪贴板</string>
+  <string name="crash_notification_channel_name">崩溃诊断提醒</string>
+  <string name="crash_notification_channel_desc">应用意外退出时显示本地日志路径并可一键打开诊断页</string>
+  <string name="crash_notification_title">Eta Flat 刚才意外退出了</string>
+  <string name="crash_notification_body">%1$s\n日志已保存至：%2$s</string>
   <string name="link_confirm_title">即将打开外部应用</string>
   <string name="link_confirm_summary">该链接使用自定义协议“%1$s://”，将跳转至对应应用页面。</string>
   <string name="link_confirm_open_app">打开应用</string>
@@ -1620,4 +1630,7 @@
   <string name="connector_custom_desktop_mode">默认使用桌面版网页</string>
   <string name="connector_custom_desktop_mode_summary">适合手机端强制引导下载 App 的网站（如小红书/微博等）</string>
   <string name="power_assistant_auto_config_hint">已切换目标；请顺手开启下方的“自动配置默认助理”开关以生效</string>
+  <string name="photo_picker_fallback_title">系统照片选择器异常</string>
+  <string name="photo_picker_fallback_summary">无法从系统照片选择器读取该图片（常见于系统垃圾清理破坏了媒体缓存）。可改用备用文档选择器选图，或直接在系统相册点「分享 → Eta Flat」发送。</string>
+  <string name="photo_picker_fallback_action">改用备用选择器</string>
 </resources>

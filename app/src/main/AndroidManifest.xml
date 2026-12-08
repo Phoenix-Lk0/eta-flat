@@ -101,6 +101,11 @@
             android:exported="false"
             android:process=":crash" />
 
+        <service
+            android:name=".ui.screens.crash.CrashOverlayService"
+            android:exported="false"
+            android:process=":crash" />
+
         <activity
             android:name=".agent.voice.EtaVoiceAssistActivity"
             android:excludeFromRecents="true"

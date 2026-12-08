@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui.screens.crash
 
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -8,6 +9,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.ViewGroup
@@ -29,8 +31,15 @@ class CrashReportActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        runCatching {
+            getSystemService(NotificationManager::class.java)
+                ?.cancel(CrashReportStore.CRASH_NOTIFICATION_ID)
+        }
         val fileName = intent.getStringExtra(CrashReportStore.EXTRA_REPORT_FILE_NAME).orEmpty()
         val headline = intent.getStringExtra(CrashReportStore.EXTRA_ERROR_HEADLINE).orEmpty()
+        val logPath = intent.getStringExtra(CrashReportStore.EXTRA_LOG_PATH)
+            ?.takeIf { it.isNotBlank() }
+            ?: CrashReportStore.resolveDisplayLogPath(this, fileName)
         reportText = loadReportText(fileName, headline)
 
         val isDark = (resources.configuration.uiMode and
@@ -72,8 +81,43 @@ class CrashReportActivity : Activity() {
             text = getString(R.string.crash_page_subtitle)
             setTextColor(textSecondary)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
-            setPadding(0, dp(8), 0, dp(16))
+            setPadding(0, dp(8), 0, dp(10))
         }
+
+        val pathBanner = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = GradientDrawable().apply {
+                setColor(cardColor)
+                cornerRadius = dp(12).toFloat()
+            }
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(10) }
+            setOnClickListener {
+                val cm = getSystemService(ClipboardManager::class.java)
+                cm?.setPrimaryClip(ClipData.newPlainText("Eta Flat Crash Log Path", logPath))
+                Toast.makeText(this@CrashReportActivity, getString(R.string.crash_path_copied_toast), Toast.LENGTH_SHORT).show()
+            }
+        }
+        val pathLabelView = TextView(this).apply {
+            text = getString(R.string.crash_log_path_label)
+            setTextColor(textPrimary)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTypeface(typeface, Typeface.BOLD)
+        }
+        val pathValueView = TextView(this).apply {
+            text = logPath
+            setTextColor(accentColor)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
+            typeface = Typeface.MONOSPACE
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.MIDDLE
+            setPadding(0, dp(2), 0, 0)
+        }
+        pathBanner.addView(pathLabelView)
+        pathBanner.addView(pathValueView)
 
         val summaryCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -168,6 +212,7 @@ class CrashReportActivity : Activity() {
 
         root.addView(titleView)
         root.addView(subtitleView)
+        root.addView(pathBanner)
         root.addView(
             summaryCard,
             LinearLayout.LayoutParams(

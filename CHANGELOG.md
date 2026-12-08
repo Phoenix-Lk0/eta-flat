@@ -9,6 +9,11 @@
 
 ---
 
+## v4.2.1 — 2026-12-08 | versionCode 2026120801
+
+- **选图通道加固与逃生舱**：新增系统 Photo Picker（`content://media/picker/...`）异常自动识别与一键降级 `ACTION_OPEN_DOCUMENT` 备用文档选图；暂存目录异常时自动自愈并回退至 `cacheDir`；补齐 BMP 与扩展 HEIF/MIAF 魔数、`ImageDecoder` 解码兜底及脱敏失败诊断日志。
+- **启动闪退浮窗与免 Root 崩溃日志**：新增 `:crash` 独立进程原生崩溃浮窗（`CrashOverlayService`）与高优崩溃通知兜底；崩溃日志双写至免 Root 可读路径 `/storage/emulated/0/Android/data/<包名>/files/crash_reports/`，诊断包将最新崩溃堆栈置顶防止聊天框截断。
+
 ## v4.2.0 — 2026-12-07 | versionCode 2026120701
 
 - **富格式与搜图**：新增 `image_search` 搜图工具、`eta-gallery` 叠卡浏览与 `eta-ui` 直跳，支持网络图片加载与点击预览。

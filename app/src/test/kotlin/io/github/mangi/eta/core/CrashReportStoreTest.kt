@@ -27,4 +27,18 @@ class CrashReportStoreTest {
         assertTrue(snapshot.last().contains("event-159"))
         assertFalse(snapshot.first().contains("event-0]"))
     }
+
+    @Test
+    fun diagnosticBundlePlacesCrashReportBeforeBreadcrumbs() {
+        val bundle = CrashReportStore.formatDiagnosticBundle(
+            envHeader = "App: Eta Flat 4.2.0-coexist\n",
+            breadcrumbs = listOf("2026-12-08 12:00:00.000 [NAV] route=home"),
+            latestCrash = "Exception: java.lang.IllegalStateException: boom",
+            latestCrashPath = "/storage/emulated/0/Android/data/io.github.mangi.eta.coexist/files/crash_reports/crash_1.txt",
+        )
+        val crashIndex = bundle.indexOf("=== Latest Crash Report ===")
+        val breadcrumbsIndex = bundle.indexOf("--- Breadcrumbs (1) ---")
+        assertTrue(crashIndex in 0 until breadcrumbsIndex)
+        assertTrue(bundle.contains("LogPath: /storage/emulated/0/Android/data/"))
+    }
 }

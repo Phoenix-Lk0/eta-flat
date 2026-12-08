@@ -1602,6 +1602,16 @@
   <string name="crash_resume_dialog_title">Previous unexpected exit detected</string>
   <string name="crash_resume_dialog_summary">A diagnostic report was saved locally (%1$s). Copy or share it to help troubleshoot.</string>
   <string name="crash_resume_dismiss">Dismiss</string>
+  <string name="crash_overlay_title">Eta Flat Crashed</string>
+  <string name="crash_overlay_copy_log">Copy Log</string>
+  <string name="crash_overlay_open_detail">Details / Share</string>
+  <string name="crash_overlay_close">Close</string>
+  <string name="crash_log_path_label">Local log path (tap to copy):</string>
+  <string name="crash_path_copied_toast">Log path copied to clipboard</string>
+  <string name="crash_notification_channel_name">Crash Diagnostics</string>
+  <string name="crash_notification_channel_desc">Show local log path and diagnostic actions after an unexpected crash</string>
+  <string name="crash_notification_title">Eta Flat stopped unexpectedly</string>
+  <string name="crash_notification_body">%1$s\nLog saved to: %2$s</string>
   <string name="link_confirm_title">Open external app?</string>
   <string name="link_confirm_summary">This link uses the custom scheme "%1$s://" and will switch to another app.</string>
   <string name="link_confirm_open_app">Open App</string>
@@ -1639,4 +1649,7 @@
   <string name="connector_custom_desktop_mode">Default to desktop mode</string>
   <string name="connector_custom_desktop_mode_summary">Recommended for sites that prompt to open an app on mobile</string>
   <string name="power_assistant_auto_config_hint">Switched target; enable "Auto-configure default assistant" below for it to take effect</string>
+  <string name="photo_picker_fallback_title">System Photo Picker Unavailable</string>
+  <string name="photo_picker_fallback_summary">Failed to read the image from the system Photo Picker (often caused by system cache cleanup). Use the fallback document picker instead, or share directly from your Gallery to Eta Flat.</string>
+  <string name="photo_picker_fallback_action">Use Fallback Picker</string>
 </resources>
