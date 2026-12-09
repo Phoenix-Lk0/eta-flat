@@ -23,6 +23,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -73,7 +75,6 @@ import io.github.mangi.eta.agent.virtualdisplay.VirtualDisplaySnapshot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import io.github.mangi.eta.agent.overlay.AgentOverlayPhase
@@ -179,8 +180,8 @@ internal fun AgentOverlayCapsule(
         exit = slideOutVertically(tween(durationMillis = 200, easing = FastOutSlowInEasing)) { -it } +
             fadeOut(tween(140)),
     ) {
+        val surfaceStyle = rememberAgentOverlaySurfaceStyle()
         val capsuleShape = RoundedCornerShape(targetCapsuleCorner)
-        val capsuleBg = MiuixTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             Column(
                 modifier = Modifier
@@ -195,13 +196,19 @@ internal fun AgentOverlayCapsule(
                         transformOrigin = TransformOrigin(0.5f, 0f)
                     }
                     .shadow(
-                        elevation = 10.dp,
+                        elevation = surfaceStyle.capsuleShadowElevation,
                         shape = capsuleShape,
-                        ambientColor = accent,
-                        spotColor = accent,
+                        ambientColor = surfaceStyle.capsuleShadowColor,
+                        spotColor = surfaceStyle.capsuleShadowColor,
                     )
                     .clip(capsuleShape)
-                    .background(capsuleBg, capsuleShape),
+                    .background(surfaceStyle.capsuleFill, capsuleShape)
+                    .then(
+                        surfaceStyle.capsuleSheenBrush?.let {
+                            Modifier.background(it, capsuleShape)
+                        } ?: Modifier,
+                    )
+                    .border(surfaceStyle.capsuleBorderWidth, surfaceStyle.capsuleBorderBrush, capsuleShape),
             ) {
                 Row(
                     modifier = Modifier
@@ -301,6 +308,7 @@ internal fun AgentOverlayCapsule(
                                     icon = Icons.Rounded.Edit,
                                     label = stringResource(R.string.overlay_supplement),
                                     tint = MiuixTheme.colorScheme.onSurface,
+                                    surfaceStyle = surfaceStyle,
                                     onClick = { setSupplementMode(true) },
                                 )
                                 if (state.phase == AgentOverlayPhase.RUNNING) {
@@ -308,6 +316,7 @@ internal fun AgentOverlayCapsule(
                                         icon = Icons.Rounded.Pause,
                                         label = stringResource(R.string.overlay_pause),
                                         tint = MiuixTheme.colorScheme.onSurface,
+                                        surfaceStyle = surfaceStyle,
                                         onClick = onPause,
                                     )
                                 } else if (state.phase == AgentOverlayPhase.PAUSED) {
@@ -315,6 +324,7 @@ internal fun AgentOverlayCapsule(
                                         icon = Icons.Rounded.PlayArrow,
                                         label = stringResource(R.string.overlay_resume),
                                         tint = MiuixTheme.colorScheme.primary,
+                                        surfaceStyle = surfaceStyle,
                                         onClick = onResume,
                                     )
                                 }
@@ -322,6 +332,7 @@ internal fun AgentOverlayCapsule(
                                     icon = Icons.Rounded.Stop,
                                     label = stringResource(R.string.action_stop),
                                     tint = MiuixTheme.colorScheme.error,
+                                    surfaceStyle = surfaceStyle,
                                     onClick = onStop,
                                 )
                             }
@@ -410,13 +421,25 @@ private fun ThoughtLine(thought: String) {
 }
 
 @Composable
-private fun CapsuleAction(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
-    IconButton(
-        onClick = onClick,
-        backgroundColor = MiuixTheme.colorScheme.surfaceContainerHigh,
-        minWidth = 40.dp,
-        minHeight = 34.dp,
-        cornerRadius = 17.dp,
+private fun CapsuleAction(
+    icon: ImageVector,
+    label: String,
+    tint: Color,
+    surfaceStyle: AgentOverlaySurfaceStyle,
+    onClick: () -> Unit,
+) {
+    val actionShape = RoundedCornerShape(17.dp)
+    Box(
+        modifier = Modifier
+            .size(width = 40.dp, height = 34.dp)
+            .clip(actionShape)
+            .background(surfaceStyle.controlFill, actionShape)
+            .border(0.6.dp, surfaceStyle.controlBorderColor, actionShape)
+            .clickable(
+                role = Role.Button,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
     ) {
         Icon(imageVector = icon, contentDescription = label, modifier = Modifier.size(17.dp), tint = tint)
     }

@@ -27,6 +27,7 @@ internal class AgentExecutionService : Service() {
     }
     private val owner = ownerSequence.incrementAndGet()
     private var foregroundActive = false
+    private var lastStartId: Int = -1
     @Volatile private var startRejected = false
 
     override fun onCreate() {
@@ -40,8 +41,9 @@ internal class AgentExecutionService : Service() {
         ensureForeground()
     }
 
-    private fun ensureForeground() {
-        if (foregroundActive || startRejected) return
+    private fun ensureForeground(force: Boolean = false) {
+        if (startRejected) return
+        if (!force && foregroundActive) return
         leases.attachOwner(owner)
         try {
             startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -50,14 +52,20 @@ internal class AgentExecutionService : Service() {
             startRejected = true
             AndroidAgentLogger.warn("Execution service foreground failed: type=${failure.safeLogType()}")
             stopTasks(startFailed = true)
+            if (lastStartId != -1) {
+                stopSelfResult(lastStartId)
+            } else {
+                stopSelf()
+            }
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
+        ensureForeground(force = true)
         if (intent?.action == ACTION_STOP) {
             stopTasks()
         } else {
-            ensureForeground()
             refreshNotification()
         }
         return START_NOT_STICKY
@@ -81,10 +89,17 @@ internal class AgentExecutionService : Service() {
 
     private fun refreshNotification() {
         if (leases.closeOwnerIfIdle(owner)) {
-            foregroundActive = false
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
-        } else {
+            val stopped = if (lastStartId != -1) {
+                stopSelfResult(lastStartId)
+            } else {
+                stopSelf()
+                true
+            }
+            if (stopped) {
+                foregroundActive = false
+                stopForeground(STOP_FOREGROUND_REMOVE)
+            }
+        } else if (foregroundActive) {
             getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, notification())
         }
     }

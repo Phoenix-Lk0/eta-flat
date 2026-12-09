@@ -77,8 +77,9 @@ internal fun VirtualDisplayMicroLens(
         }
     }
 
+    val surfaceStyle = rememberAgentOverlaySurfaceStyle()
     val borderColor = androidx.compose.ui.graphics.lerp(
-        MiuixTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+        surfaceStyle.stageFrameBorder,
         accent.copy(alpha = 0.78f),
         pulse.value,
     )
@@ -93,7 +94,7 @@ internal fun VirtualDisplayMicroLens(
                 scaleY = scale
             }
             .clip(lensShape)
-            .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+            .background(surfaceStyle.stageFrameFill)
             .border(width = 0.85.dp, color = borderColor, shape = lensShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -149,11 +150,12 @@ internal fun VirtualDisplayStageSection(
     onSwipeCanvas: (Float, Float, Float, Float, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val surfaceStyle = rememberAgentOverlaySurfaceStyle()
     val frameShape = RoundedCornerShape(StageCanvasCorner)
     val borderColor = if (snapshot.userControlling || isPaused) {
         accent.copy(alpha = 0.42f)
     } else {
-        MiuixTheme.colorScheme.onSurface.copy(alpha = 0.08f)
+        surfaceStyle.stageFrameBorder
     }
 
     Column(
@@ -168,7 +170,7 @@ internal fun VirtualDisplayStageSection(
                 .height(StageCanvasHeight)
                 .aspectRatio(snapshot.aspectRatio, matchHeightConstraintsFirst = true)
                 .clip(frameShape)
-                .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                .background(surfaceStyle.stageFrameFill)
                 .border(width = 0.75.dp, color = borderColor, shape = frameShape)
                 .pointerInput(snapshot.displayId, snapshot.userControlling, isPaused) {
                     val touchSlopPx = viewConfiguration.touchSlop
@@ -285,6 +287,7 @@ internal fun VirtualDisplayStageSection(
                 ),
                 highlighted = snapshot.userControlling || isPaused,
                 accent = accent,
+                surfaceStyle = surfaceStyle,
                 onClick = {
                     if (snapshot.userControlling || isPaused) onResumeAuto() else onTakeOver()
                 },
@@ -294,6 +297,7 @@ internal fun VirtualDisplayStageSection(
                 label = stringResource(R.string.overlay_virtual_fullscreen),
                 highlighted = false,
                 accent = accent,
+                surfaceStyle = surfaceStyle,
                 onClick = onFullscreen,
             )
         }
@@ -305,12 +309,19 @@ private fun StagePillButton(
     label: String,
     highlighted: Boolean,
     accent: Color,
+    surfaceStyle: AgentOverlaySurfaceStyle,
     onClick: () -> Unit,
 ) {
+    val pillShape = RoundedCornerShape(13.5.dp)
     val bg = if (highlighted) {
         accent.copy(alpha = 0.16f)
     } else {
-        MiuixTheme.colorScheme.surfaceContainerHigh
+        surfaceStyle.controlFill
+    }
+    val borderColor = if (highlighted) {
+        accent.copy(alpha = 0.30f)
+    } else {
+        surfaceStyle.controlBorderColor
     }
     val textColor = if (highlighted) {
         accent
@@ -320,8 +331,9 @@ private fun StagePillButton(
     Box(
         modifier = Modifier
             .height(27.dp)
-            .clip(RoundedCornerShape(13.5.dp))
+            .clip(pillShape)
             .background(bg)
+            .border(0.6.dp, borderColor, pillShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.ChatBackgroundType
+import io.github.mangi.eta.data.model.ChatChromeStyle
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.model.TtsProvider
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
@@ -85,6 +86,7 @@ import top.yukonga.miuix.kmp.icon.glass.NewMessage
 import top.yukonga.miuix.kmp.icon.glass.Sidebar
 import top.yukonga.miuix.kmp.icon.glass.VolumeOff
 import top.yukonga.miuix.kmp.icon.glass.VolumeUp
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -132,20 +134,37 @@ internal fun AgentAppShell(
     onHomeReasoningEffortChange: (ReasoningEffort) -> Unit = {},
     isHomeStreaming: Boolean = false,
     hasPermissionAttention: Boolean = false,
+    hasUpdateAttention: Boolean = false,
     onHomeModelSelected: (String) -> Unit = {},
     onOpenCharacter: () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val pageContent: @Composable () -> Unit = {
         val shellMode = LocalChatShellMode.current
-        val chatBg = LocalAppearanceSettings.current.chatBackground
+        val appearance = LocalAppearanceSettings.current
+        val chatBg = appearance.chatBackground
         val useFlatHomeShell = currentRoute is AppRoute.Home && shellMode == ChatShellMode.FlatMinimal
         val hasCustomHomeBg = useFlatHomeShell && chatBg.type != ChatBackgroundType.NONE
+        val useLiquidGlassHome = useFlatHomeShell &&
+            appearance.chatChromeStyle == ChatChromeStyle.LIQUID_GLASS &&
+            isRuntimeShaderSupported()
         // 首页顶栏高度固定，不参与折叠；未绑定顶栏的滚动行为会吞掉聊天列表的单向滑动。
         val scrollBehavior = if (currentRoute is AppRoute.Home) null else MiuixScrollBehavior()
-        val pageBackdrop = if (useFlatHomeShell) null else rememberGlassBackdrop()
+        val flatPalette = if (useFlatHomeShell) rememberFlatChatPalette() else null
+        val pageBackdrop = when {
+            useLiquidGlassHome -> rememberGlassBackdrop(
+                containerColor = if (hasCustomHomeBg) Color.Transparent else flatPalette!!.pageBackground,
+            )
+            useFlatHomeShell -> null
+            else -> rememberGlassBackdrop()
+        }
+        val wallpaperBackdrop = if (useLiquidGlassHome && hasCustomHomeBg) {
+            rememberGlassBackdrop(containerColor = Color.Transparent)
+        } else {
+            null
+        }
         Box(modifier = Modifier.fillMaxSize()) {
-            if (hasCustomHomeBg) {
+            if (hasCustomHomeBg && !useLiquidGlassHome) {
                 ChatBackgroundLayer(
                     settings = chatBg,
                     modifier = Modifier.fillMaxSize(),
@@ -155,7 +174,7 @@ internal fun AgentAppShell(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = when {
                     hasCustomHomeBg -> Color.Transparent
-                    useFlatHomeShell -> rememberFlatChatPalette().pageBackground
+                    useFlatHomeShell -> flatPalette!!.pageBackground
                     else -> MiuixTheme.colorScheme.background
                 },
             contentWindowInsets = WindowInsets.safeDrawing.only(
@@ -168,6 +187,8 @@ internal fun AgentAppShell(
                         isCurrentRoute = isCurrentRoute,
                         scrollBehavior = scrollBehavior,
                         backdrop = pageBackdrop,
+                        useLiquidGlassHome = useLiquidGlassHome,
+                        hasCustomHomeBackground = hasCustomHomeBg,
                         onBack = onBack,
                         onOpenConversationPane = onOpenConversationPane,
                         onNewConversation = onNewConversation,
@@ -186,7 +207,10 @@ internal fun AgentAppShell(
                 }
             },
         ) { padding ->
-            CompositionLocalProvider(LocalGlassPageBackdrop provides pageBackdrop) {
+            CompositionLocalProvider(
+                LocalGlassPageBackdrop provides pageBackdrop,
+                LocalChatWallpaperBackdrop provides wallpaperBackdrop,
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -196,6 +220,14 @@ internal fun AgentAppShell(
                             else Modifier,
                         ),
                 ) {
+                    if (hasCustomHomeBg && useLiquidGlassHome) {
+                        ChatBackgroundLayer(
+                            settings = chatBg,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .captureGlassBackdrop(wallpaperBackdrop),
+                        )
+                    }
                     content(padding)
                 }
             }
@@ -227,6 +259,7 @@ internal fun AgentAppShell(
                 onOpenPermissions = onOpenPermissions,
                 activeModelLabel = homeModelPickerState?.selectedModel?.displayName,
                 hasPermissionAttention = hasPermissionAttention,
+                hasUpdateAttention = hasUpdateAttention,
             ) {
                 pageContent()
             }
@@ -252,6 +285,8 @@ private fun AgentTopBar(
     isCurrentRoute: Boolean,
     scrollBehavior: ScrollBehavior?,
     backdrop: Backdrop?,
+    useLiquidGlassHome: Boolean,
+    hasCustomHomeBackground: Boolean,
     onBack: () -> Unit,
     onOpenConversationPane: () -> Unit,
     onNewConversation: () -> Unit,
@@ -269,7 +304,7 @@ private fun AgentTopBar(
 ) {
     val isHome = route is AppRoute.Home
     if (isHome && homeModelPickerState != null) {
-        if (LocalChatShellMode.current == ChatShellMode.FlatMinimal) {
+        if (LocalChatShellMode.current == ChatShellMode.FlatMinimal && !(useLiquidGlassHome && backdrop != null)) {
             FlatHomeTopBar(
                 isCurrentRoute = isCurrentRoute,
                 onOpenConversationPane = onOpenConversationPane,
@@ -293,6 +328,7 @@ private fun AgentTopBar(
         }
         HomeTopBar(
             backdrop = backdrop,
+            hasCustomBackground = hasCustomHomeBackground,
             isCurrentRoute = isCurrentRoute,
             onOpenConversationPane = onOpenConversationPane,
             onNewConversation = onNewConversation,
@@ -350,6 +386,7 @@ private fun FlatHomeTopBar(
         ) {
             FlatCircleIconButton(
                 onClick = onOpenConversationPane,
+                adaptToChatBackground = true,
                 contentDescription = stringResource(R.string.action_conversation_history),
                 palette = palette,
             ) {
@@ -383,6 +420,7 @@ private fun FlatHomeTopBar(
 @Composable
 private fun HomeTopBar(
     backdrop: Backdrop?,
+    hasCustomBackground: Boolean = false,
     isCurrentRoute: Boolean,
     onOpenConversationPane: () -> Unit,
     onNewConversation: () -> Unit,
@@ -392,7 +430,16 @@ private fun HomeTopBar(
 ) {
     val surfaceColor = MiuixTheme.colorScheme.surface
     val progressiveSource = progressiveTopBarBackdrop(backdrop)
-    val bandBrush = remember(surfaceColor) { GlassTopAppBarDefaults.bandBrush(surfaceColor) }
+    val bandBrush = remember(surfaceColor, hasCustomBackground) {
+        if (hasCustomBackground) {
+            androidx.compose.ui.graphics.Brush.verticalGradient(
+                0f to Color.Transparent,
+                1f to Color.Transparent,
+            )
+        } else {
+            GlassTopAppBarDefaults.bandBrush(surfaceColor)
+        }
+    }
     var backgroundCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val progressiveBackdrop = if (progressiveSource != null) {
         rememberLayerBackdrop {
@@ -417,6 +464,7 @@ private fun HomeTopBar(
         backgroundColor = surfaceColor,
         fallbackBrush = bandBrush,
         captureModifier = captureModifier,
+        scrimAlphaScale = if (hasCustomBackground) 0.55f else 1f,
     ) {
         Row(
             modifier = Modifier
@@ -448,7 +496,9 @@ private fun HomeTopBar(
                     .padding(horizontal = 8.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                centerContent()
+                CompositionLocalProvider(LocalGlassPageBackdrop provides buttonBackdrop) {
+                    centerContent()
+                }
             }
             TopBarOverflowMenu(
                 backdrop = buttonBackdrop,
@@ -491,6 +541,7 @@ private fun TopBarOverflowMenu(
         val palette = rememberFlatChatPalette()
         FlatCircleIconButton(
             onClick = { showMenu = true },
+            adaptToChatBackground = true,
             contentDescription = stringResource(R.string.action_more),
             palette = palette,
             modifier = Modifier.glassPopupAnchor(

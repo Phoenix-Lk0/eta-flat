@@ -194,6 +194,11 @@
   <string name="appearance_predictive_back_summary">启用预测性返回动画效果</string>
   <string name="appearance_progressive_blur">渐进模糊</string>
   <string name="appearance_progressive_blur_summary">关闭可提升流畅度</string>
+  <string name="appearance_liquid_glass_chrome">主页液态玻璃</string>
+  <string name="appearance_liquid_glass_chrome_summary">为聊天顶栏、标题胶囊与输入栏启用实时液态玻璃折射（略微增加 GPU 开销）</string>
+  <string name="appearance_interface_scale">界面缩放</string>
+  <string name="appearance_interface_scale_summary" formatted="false">调整全局显示比例（75%–120%），松手立即生效</string>
+  <string name="appearance_interface_scale_reset">恢复默认</string>
   <string name="conversation_unnamed">新对话</string>
   <string name="conversation_loading">正在加载会话…</string>
   <string name="conversation_load_failed">会话加载失败</string>
@@ -397,6 +402,9 @@
   <string name="ui_update_available_title">发现新版本</string>
   <string name="ui_update_available_message">最新版本 %1$s，当前版本 %2$s</string>
   <string name="ui_update_go_download">前往下载</string>
+  <string name="ui_update_badge_new_version">发现新版本 v%1$s</string>
+  <string name="about_update_dismiss_version">暂不提醒</string>
+  <string name="conversation_settings_update_attention">设置（有新版本可用）</string>
   <string name="ui_click_to_reinstall_dc60de">点击重新安装</string>
   <string name="ui_environmental_status_5b32a1">环境状态</string>
   <string name="ui_user_skills_748e7f">用户安装</string>
@@ -1535,6 +1543,17 @@
   <string name="route_plugin_panel">插件面板</string>
   <string name="appearance_show_message_timestamp">显示消息时间</string>
   <string name="appearance_show_message_timestamp_summary">在聊天消息上显示发送或回复时间</string>
+  <string name="appearance_enter_to_send">回车键发送消息</string>
+  <string name="appearance_enter_to_send_summary">开启后按键盘回车键直接发送，外接键盘可用 Shift+Enter 换行</string>
+  <string name="rich_video_play">播放视频</string>
+  <string name="rich_video_pause">暂停播放</string>
+  <string name="rich_video_fullscreen">全屏播放</string>
+  <string name="rich_video_mute">静音</string>
+  <string name="rich_video_unmute">取消静音</string>
+  <string name="rich_video_open_external">外部打开</string>
+  <string name="rich_video_retry">重试</string>
+  <string name="rich_video_load_failed">暂无法直接播放该视频</string>
+  <string name="rich_video_web_only_hint">网页视频 · 点击在外部打开</string>
   <string name="chat_action_quote_follow_up">引用追问</string>
   <string name="chat_action_more">更多</string>
   <string name="chat_action_share">分享</string>

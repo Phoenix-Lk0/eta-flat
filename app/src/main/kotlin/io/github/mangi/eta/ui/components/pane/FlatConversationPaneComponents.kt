@@ -357,6 +357,7 @@ internal fun FlatPaneBottomBar(
     query: String,
     onSearchChange: (String) -> Unit,
     hasPermissionAttention: Boolean,
+    hasUpdateAttention: Boolean = false,
     onOpenPermissions: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
@@ -414,7 +415,13 @@ internal fun FlatPaneBottomBar(
         FlatCircleIconButton(
             onClick = onOpenSettings,
             size = 42.dp,
-            contentDescription = stringResource(R.string.route_settings),
+            contentDescription = stringResource(
+                if (hasUpdateAttention) {
+                    R.string.conversation_settings_update_attention
+                } else {
+                    R.string.route_settings
+                },
+            ),
             palette = palette,
             modifier = Modifier.size(42.dp),
         ) {
@@ -424,6 +431,16 @@ internal fun FlatPaneBottomBar(
                 modifier = Modifier.size(19.dp),
                 tint = palette.textPrimary,
             )
+            if (hasUpdateAttention) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 8.dp, end = 8.dp)
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(MiuixTheme.colorScheme.error, CircleShape),
+                )
+            }
         }
     }
 }

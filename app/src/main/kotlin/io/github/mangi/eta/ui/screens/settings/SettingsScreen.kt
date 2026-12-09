@@ -41,6 +41,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
@@ -105,6 +106,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.mangi.eta.BuildConfig
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
@@ -123,7 +125,9 @@ import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.data.update.AppLatestRelease
 import io.github.mangi.eta.data.update.AppUpdateChecker
+import io.github.mangi.eta.data.update.AppUpdateManager
 import io.github.mangi.eta.data.update.EtaFlatLinks
+import io.github.mangi.eta.data.update.ManualUpdateCheckResult
 import io.github.mangi.eta.ui.state.EnhancementSettingsHistory
 import io.github.mangi.eta.ui.components.DialogActions
 import io.github.mangi.eta.ui.components.LanguagePreference
@@ -205,19 +209,32 @@ private fun matchesSettingsQuery(query: String, texts: List<String?>): Boolean {
 private fun SettingsIcon(
     icon: ImageVector,
     enabled: Boolean = true,
+    showBadge: Boolean = false,
 ) {
-    Icon(
-        imageVector = icon,
-        contentDescription = null,
-        modifier = Modifier
-            .padding(end = 8.dp)
-            .size(24.dp),
-        tint = if (enabled) {
-            MiuixTheme.colorScheme.onBackground
-        } else {
-            MiuixTheme.colorScheme.disabledOnSecondaryVariant
-        },
-    )
+    Box(
+        modifier = Modifier.padding(end = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = if (enabled) {
+                MiuixTheme.colorScheme.onBackground
+            } else {
+                MiuixTheme.colorScheme.disabledOnSecondaryVariant
+            },
+        )
+        if (showBadge) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .size(7.dp)
+                    .clip(CircleShape)
+                    .background(MiuixTheme.colorScheme.error, CircleShape),
+            )
+        }
+    }
 }
 
 private data class SettingsSystemStatus(
@@ -280,7 +297,9 @@ private fun SettingsPageContent(
             ?.setPrimaryClip(ClipData.newPlainText(label, text))
         Toast.makeText(context.applicationContext, toastMsg, Toast.LENGTH_SHORT).show()
     }
-    var checkingUpdate by remember { mutableStateOf(false) }
+    AppUpdateManager.init(context)
+    val updateBadgeState by AppUpdateManager.stateFlow.collectAsStateWithLifecycle()
+    val checkingUpdate = updateBadgeState.isChecking
     var availableUpdate by remember { mutableStateOf<AppLatestRelease?>(null) }
     var retainedUpdate by remember { mutableStateOf<AppLatestRelease?>(null) }
     if (availableUpdate != null) retainedUpdate = availableUpdate
@@ -288,27 +307,31 @@ private fun SettingsPageContent(
     var showCommunityDialog by remember { mutableStateOf(false) }
     var showDonateDialog by remember { mutableStateOf(false) }
     val checkForUpdate: () -> Unit = {
-        if (!checkingUpdate) {
-            checkingUpdate = true
+        val cachedRelease = updateBadgeState.availableRelease
+        if (cachedRelease != null && AppUpdateChecker.isNewer(
+                release = cachedRelease,
+                currentVersionName = appVersionName,
+                currentVersionCode = BuildConfig.VERSION_CODE.toLong(),
+            )
+        ) {
+            availableUpdate = cachedRelease
+        } else if (!checkingUpdate) {
             coroutineScope.launch {
-                val release = runCatching {
-                    withContext(Dispatchers.IO) { AppUpdateChecker.fetchLatest() }
-                }.getOrNull()
-                checkingUpdate = false
-                when {
-                    release == null -> Toast.makeText(
-                        context.applicationContext,
-                        context.getString(R.string.ui_update_check_failed),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    AppUpdateChecker.isNewer(
-                        release = release,
+                when (
+                    val result = AppUpdateManager.checkManually(
                         currentVersionName = appVersionName,
                         currentVersionCode = BuildConfig.VERSION_CODE.toLong(),
-                    ) -> availableUpdate = release
-                    else -> Toast.makeText(
+                    )
+                ) {
+                    is ManualUpdateCheckResult.Available -> availableUpdate = result.release
+                    ManualUpdateCheckResult.UpToDate -> Toast.makeText(
                         context.applicationContext,
                         context.getString(R.string.ui_update_already_latest),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    ManualUpdateCheckResult.Failed -> Toast.makeText(
+                        context.applicationContext,
+                        context.getString(R.string.ui_update_check_failed),
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
@@ -631,8 +654,11 @@ private fun SettingsPageContent(
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
-                        text = stringResource(R.string.action_cancel),
-                        onClick = { availableUpdate = null },
+                        text = stringResource(R.string.about_update_dismiss_version),
+                        onClick = {
+                            activeUpdate?.let(AppUpdateManager::dismissUpdate)
+                            availableUpdate = null
+                        },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -1288,13 +1314,19 @@ private fun SettingsPageContent(
                         )
                     },
                     SettingsRowSpec(listOf(aboutUpdateTitle, aboutUpdateChecking)) {
+                        val badgeRelease = updateBadgeState.availableRelease
                         ArrowPreference(
                             title = aboutUpdateTitle,
-                            summary = if (checkingUpdate) aboutUpdateChecking else null,
+                            summary = when {
+                                checkingUpdate -> aboutUpdateChecking
+                                badgeRelease != null -> stringResource(R.string.ui_update_badge_new_version, badgeRelease.version)
+                                else -> null
+                            },
                             startAction = {
                                 SettingsIcon(
                                     icon = Icons.Rounded.SystemUpdate,
                                     enabled = !checkingUpdate,
+                                    showBadge = updateBadgeState.showBadge,
                                 )
                             },
                             enabled = !checkingUpdate,

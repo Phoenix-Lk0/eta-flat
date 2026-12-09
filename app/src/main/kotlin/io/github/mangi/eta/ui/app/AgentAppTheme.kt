@@ -15,10 +15,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import io.github.mangi.eta.data.model.AppearanceAccentColor
 import io.github.mangi.eta.data.model.AppearancePaletteStyle
 import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
+import io.github.mangi.eta.data.model.DEFAULT_INTERFACE_SCALE
+import io.github.mangi.eta.data.model.normalizeInterfaceScale
 import io.github.mangi.eta.ui.components.DemandSceneBackdrop
 import io.github.mangi.eta.ui.components.TopLayerHost
 import io.github.mangi.eta.ui.components.TopLayerState
@@ -39,6 +43,7 @@ import top.yukonga.miuix.kmp.utils.MiuixPopupUtils.Companion.MiuixPopupHost
 fun AgentAppTheme(
     appearance: AppearanceSettings,
     provideGlassHost: Boolean = false,
+    applyInterfaceScale: Boolean = true,
     onResolvedDarkModeChange: (Boolean) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -97,9 +102,23 @@ fun AgentAppTheme(
         }
 
         MiuixTheme(colors = themedColors) {
+            val platformDensity = LocalDensity.current
+            val scale = normalizeInterfaceScale(appearance.interfaceScale)
+            val appDensity = remember(platformDensity, scale, applyInterfaceScale) {
+                if (applyInterfaceScale && scale != DEFAULT_INTERFACE_SCALE) {
+                    Density(
+                        density = platformDensity.density * scale,
+                        fontScale = platformDensity.fontScale,
+                    )
+                } else {
+                    platformDensity
+                }
+            }
             CompositionLocalProvider(
                 LocalContentColor provides themedColors.onBackground,
                 LocalAppearanceSettings provides appearance,
+                LocalPlatformDensity provides platformDensity,
+                LocalDensity provides appDensity,
             ) {
                 if (provideGlassHost) {
                     val surfaceColor = themedColors.surface

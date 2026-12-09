@@ -90,10 +90,13 @@ import io.github.mangi.eta.agent.plugin.model.PendingPluginInstall
 import io.github.mangi.eta.agent.tasklist.AgentTaskListToolCatalog
 import io.github.mangi.eta.agent.tasklist.TaskListSnapshot
 import io.github.mangi.eta.data.model.ChatBackgroundType
+import io.github.mangi.eta.data.model.ChatChromeStyle
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.repository.ConversationBranchBoundary
 import io.github.mangi.eta.ui.app.LocalAppearanceSettings
+import io.github.mangi.eta.ui.app.LocalChatWallpaperBackdrop
 import io.github.mangi.eta.ui.components.plugin.PluginInstallConfirmCard
+import io.github.mangi.eta.ui.components.rememberCompositeGlassBackdrop
 import io.github.mangi.eta.ui.state.AgentConversationRevisionReducer
 import io.github.mangi.eta.ui.components.chat.shell.ChatShellMode
 import io.github.mangi.eta.ui.components.chat.shell.FlatScrollToBottomButton
@@ -128,6 +131,7 @@ import io.github.mangi.eta.ui.components.SpeechAutoReadAloud
 import io.github.mangi.eta.ui.components.SpeechPlaybackHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -469,7 +473,26 @@ private fun AgentChatScaffold(
     modifier: Modifier = Modifier,
 ) {
     val flatShell = LocalChatShellMode.current == ChatShellMode.FlatMinimal
-    val chatBackdrop = if (flatShell) null else rememberGlassBackdrop()
+    val appearance = LocalAppearanceSettings.current
+    val useLiquidGlass = flatShell &&
+        appearance.chatChromeStyle == ChatChromeStyle.LIQUID_GLASS &&
+        isRuntimeShaderSupported()
+    val wallpaperBackdrop = LocalChatWallpaperBackdrop.current
+    val liquidFallbackColor = if (appearance.chatBackground.type == ChatBackgroundType.NONE) {
+        rememberFlatChatPalette().pageBackground
+    } else {
+        Color.Transparent
+    }
+    val (chatBackdrop, chatCaptureModifier) = when {
+        useLiquidGlass -> rememberCompositeGlassBackdrop(wallpaperBackdrop, liquidFallbackColor)
+        !flatShell -> rememberGlassBackdrop() to Modifier
+        else -> null to Modifier
+    }
+    val bodyCaptureModifier = when {
+        useLiquidGlass -> chatCaptureModifier
+        !flatShell -> Modifier.captureGlassBackdrop(chatBackdrop)
+        else -> Modifier
+    }
     val activeTaskSnapshot = remember(visibleMessages, isStreaming) {
         if (!isStreaming) null else extractCurrentTurnTaskListSnapshot(visibleMessages)
     }
@@ -530,7 +553,7 @@ private fun AgentChatScaffold(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .captureGlassBackdrop(chatBackdrop),
+                .then(bodyCaptureModifier),
         ) {
             if (!hasMessages) {
                 EmptyChatState(
@@ -877,10 +900,29 @@ internal fun AgentConversationMessages(
     // 滚动层保持整屏，输入器作为后绘制浮层；输入器高度进入列表的
     // afterContentPadding，确保跟到底部时最后一行停在输入器上方。
     val flatShell = LocalChatShellMode.current == ChatShellMode.FlatMinimal
+    val appearance = LocalAppearanceSettings.current
     val hasCustomBg = flatShell && !assistantOverlay &&
-        LocalAppearanceSettings.current.chatBackground.type != ChatBackgroundType.NONE
-    val messagesBackdrop = if (assistantOverlay || flatShell) null else rememberGlassBackdrop()
-    val edgeFadeModifier = if (hasCustomBg) {
+        appearance.chatBackground.type != ChatBackgroundType.NONE
+    val useLiquidGlass = flatShell && !assistantOverlay &&
+        appearance.chatChromeStyle == ChatChromeStyle.LIQUID_GLASS &&
+        isRuntimeShaderSupported()
+    val wallpaperBackdrop = LocalChatWallpaperBackdrop.current
+    val messagesFallbackColor = if (appearance.chatBackground.type == ChatBackgroundType.NONE) {
+        rememberFlatChatPalette().pageBackground
+    } else {
+        Color.Transparent
+    }
+    val (messagesBackdrop, messagesCaptureModifier) = when {
+        useLiquidGlass -> rememberCompositeGlassBackdrop(wallpaperBackdrop, messagesFallbackColor)
+        !assistantOverlay && !flatShell -> rememberGlassBackdrop() to Modifier
+        else -> null to Modifier
+    }
+    val listCaptureModifier = when {
+        useLiquidGlass -> messagesCaptureModifier
+        !assistantOverlay && !flatShell -> Modifier.captureGlassBackdrop(messagesBackdrop)
+        else -> Modifier
+    }
+    val edgeFadeModifier = if (hasCustomBg && !useLiquidGlass) {
         Modifier
             .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawWithContent {
@@ -914,7 +956,7 @@ internal fun AgentConversationMessages(
                 modifier = Modifier
                     .fillMaxSize()
                     .then(edgeFadeModifier)
-                    .captureGlassBackdrop(messagesBackdrop)
+                    .then(listCaptureModifier)
                     .scrollEndHaptic()
                     .nestedScroll(historyPaging.scrollConnection)
                     .overScrollVertical(),
@@ -1059,7 +1101,7 @@ internal fun AgentConversationMessages(
                         scrollState.animateScrollToItem(bottomItemIndex)
                     }
                 }
-                if (flatShell) {
+                if (flatShell && !useLiquidGlass) {
                     val palette = rememberFlatChatPalette()
                     FlatScrollToBottomButton(
                         onClick = scrollToBottom,
@@ -1271,8 +1313,11 @@ private fun AgentChatBottomBar(
 ) {
     val flatShell = LocalChatShellMode.current == ChatShellMode.FlatMinimal
     val flatPalette = if (flatShell) rememberFlatChatPalette() else null
+    val appearance = LocalAppearanceSettings.current
     val hasCustomBg = flatShell &&
-        LocalAppearanceSettings.current.chatBackground.type != ChatBackgroundType.NONE
+        appearance.chatBackground.type != ChatBackgroundType.NONE
+    val useLiquidGlassBottomFade = hasCustomBg &&
+        appearance.chatChromeStyle == ChatChromeStyle.LIQUID_GLASS
     val surface = flatPalette?.pageBackground ?: MiuixTheme.colorScheme.surface
     val bottomBarInsets = rememberFloatingBottomBarInsets(
         baseInsets = WindowInsets.navigationBars,
@@ -1289,6 +1334,19 @@ private fun AgentChatBottomBar(
                     modifier = Modifier
                         .matchParentSize()
                         .background(surface),
+                )
+            } else if (useLiquidGlassBottomFade) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                0.0f to Color.Transparent,
+                                1.0f to surface.copy(alpha = 0.36f),
+                            ),
+                        ),
                 )
             }
         } else {

@@ -1,8 +1,8 @@
 {
-  "version": "4.2.1",
-  "versionCode": 2026120801,
-  "publishedAt": "2026-12-08",
-  "changelog": "1. 新增系统照片选择器（Photo Picker）异常自动识别与一键降级文档选图逃生舱，解决部分 ROM 清理缓存后无法发图\n2. 加固图片暂存目录自愈回退（filesDir -> cacheDir）、补齐 BMP/扩展 HEIF 魔数与 ImageDecoder 解码兜底\n3. 新增独立 :crash 进程崩溃浮窗（有悬浮窗权限时冷启动秒退直弹）与高优崩溃通知\n4. 崩溃日志双写免 Root 可读目录 /Android/data/<包名>/files/crash_reports/，诊断包崩溃堆栈置顶防截断",
+  "version": "4.3.0",
+  "versionCode": 2026120802,
+  "publishedAt": "2026-12-09",
+  "changelog": "1. 顶栏与输入栏自适应轻透优化，新增「主页液态玻璃」开关（默认极简扁平零开销，开启后支持实时折射毛玻璃与标题胶囊）\n2. 全局浮窗助手（建议胶囊、输入栏、半屏回复面板）与虚拟屏工作胶囊/结果卡片视觉统一，联动液态玻璃与 Android 12+ 跨窗口背景模糊\n3. 聊天新增「视频播放卡片」，支持网络直链与手机本地视频内嵌播放、全屏与 1.0x~2.0x 倍速及网页视频外部打开兜底\n4. 恢复「全局界面缩放（75%–120%）」实时滑块与快捷档位，新增「回车键发送消息」开关\n5. 新增启动静默检查更新与克制小红点提醒；修复 Android 17 前台服务超时崩溃与自动任务调度/并发卡死 Bug",
   "quarkUrl": "https://pan.quark.cn/s/402523643d68",
   "quarkPasscode": "",
   "baiduUrl": "https://pan.baidu.com/s/1zrte_j3EfO3IE7GxD2kMuQ?pwd=af50",

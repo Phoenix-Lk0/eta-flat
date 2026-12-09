@@ -45,10 +45,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
@@ -93,8 +102,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.data.model.ChatBackgroundType
+import io.github.mangi.eta.data.model.ChatChromeStyle
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
+import io.github.mangi.eta.ui.app.LocalAppearanceSettings
 import io.github.mangi.eta.ui.components.chat.shell.ChatShellMode
 import io.github.mangi.eta.ui.components.chat.shell.LocalChatShellMode
 import io.github.mangi.eta.ui.components.chat.shell.flatInputContainer
@@ -364,6 +376,12 @@ internal fun AgentChatInputBar(
 
         val flatShell = LocalChatShellMode.current == ChatShellMode.FlatMinimal
         val flatPalette = if (flatShell) rememberFlatChatPalette() else null
+        val appearance = LocalAppearanceSettings.current
+        val useLiquidGlassInput = flatPalette != null &&
+            appearance.chatChromeStyle == ChatChromeStyle.LIQUID_GLASS &&
+            glassBackdrop != null &&
+            isRuntimeShaderSupported()
+        val liquidInputShape = remember { GlassShape(26.dp) }
         val focusManager = LocalFocusManager.current
         val density = LocalDensity.current
         var isInputFocused by remember { mutableStateOf(false) }
@@ -419,6 +437,20 @@ internal fun AgentChatInputBar(
         val inputShape = remember { GlassShape(24.dp) }
         var inputContainerTopPx by remember { mutableFloatStateOf(0f) }
 
+        val enterToSend = appearance.enterToSendEnabled
+        val submitDraftFromKeyboard: () -> Unit = {
+            if (canSend && !isCompacting) {
+                dictation.cancel()
+                val submittedText = textFieldState.text.toString()
+                textFieldState.clearText()
+                if (isStreaming) {
+                    onInterruptAndSubmit(submittedText)
+                } else {
+                    onSubmit(submittedText)
+                }
+            }
+        }
+
         val inputTextStyle = MiuixTheme.textStyles.body1.copy(
             lineHeight = 22.sp,
             lineHeightStyle = EditorialLineHeightStyle,
@@ -465,8 +497,29 @@ internal fun AgentChatInputBar(
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
-                        .onFocusChanged { isInputFocused = it.isFocused },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Default),
+                        .onFocusChanged { isInputFocused = it.isFocused }
+                        .onPreviewKeyEvent { keyEvent ->
+                            if (enterToSend &&
+                                keyEvent.type == KeyEventType.KeyDown &&
+                                (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter) &&
+                                !keyEvent.isShiftPressed &&
+                                !keyEvent.isCtrlPressed &&
+                                !keyEvent.isAltPressed
+                            ) {
+                                submitDraftFromKeyboard()
+                                true
+                            } else {
+                                false
+                            }
+                        },
+                    keyboardOptions = KeyboardOptions(
+                        imeAction = if (enterToSend) ImeAction.Send else ImeAction.Default,
+                    ),
+                    onKeyboardAction = if (enterToSend) {
+                        KeyboardActionHandler { submitDraftFromKeyboard() }
+                    } else {
+                        null
+                    },
                     textStyle = inputTextStyle.copy(color = MiuixTheme.colorScheme.onSurface),
                     cursorBrush = SolidColor(MiuixTheme.colorScheme.primary),
                     lineLimits = TextFieldLineLimits.MultiLine(
@@ -484,48 +537,77 @@ internal fun AgentChatInputBar(
                     inputContainerTopPx = coordinates.boundsInWindow().top
                 },
         ) {
-            val containerModifier = if (flatPalette != null) {
-                Modifier
-                    .fillMaxWidth()
-                    .flatInputContainer(
-                        palette = flatPalette,
-                        borderColor = inputBorderColor,
-                        borderWidth = inputBorderWidth,
-                        cornerRadius = flatCornerRadius,
-                    )
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .glassPanel(
-                        backdrop = glassBackdrop,
-                        shape = inputShape,
-                        style = GlassDefaults.style(isDark),
-                        material = GlassMaterials.puredThinGlass(isDark),
-                        stroke = GlassEdgeStrokes.forTheme(
-                            isDark = isDark,
-                            light = GlassEdgeStrokes.SmallLight,
-                            dark = GlassEdgeStrokes.SmallDark,
-                        ),
-                        shadow = GlassShadows.Regular,
-                        shading = false,
-                        fallback = Modifier
-                            .squircleSurface(
-                                color = inputBg,
-                                cornerRadius = 24.dp,
-                            )
-                            .squircleBorder(
-                                width = inputBorderWidth,
-                                color = inputBorderColor,
-                                cornerRadius = 24.dp,
+            val containerModifier = when {
+                useLiquidGlassInput -> {
+                    Modifier
+                        .fillMaxWidth()
+                        .glassPanel(
+                            backdrop = glassBackdrop,
+                            shape = liquidInputShape,
+                            style = GlassDefaults.style(isDark),
+                            material = GlassMaterials.puredThinGlass(isDark),
+                            stroke = GlassEdgeStrokes.forTheme(
+                                isDark = isDark,
+                                light = GlassEdgeStrokes.SmallLight,
+                                dark = GlassEdgeStrokes.SmallDark,
                             ),
-                    )
-                    .then(
-                        if (isHoldingSpeech && glassBackdrop != null && isRuntimeShaderSupported()) {
-                            Modifier.border(inputBorderWidth, inputBorderColor, inputShape)
-                        } else {
-                            Modifier
-                        },
-                    )
+                            shadow = GlassShadows.Float,
+                            shading = false,
+                        )
+                        .then(
+                            if (isHoldingSpeech) {
+                                Modifier.border(inputBorderWidth, inputBorderColor, liquidInputShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                }
+                flatPalette != null -> {
+                    Modifier
+                        .fillMaxWidth()
+                        .flatInputContainer(
+                            palette = flatPalette,
+                            borderColor = inputBorderColor,
+                            borderWidth = inputBorderWidth,
+                            cornerRadius = flatCornerRadius,
+                            chatBackground = appearance.chatBackground,
+                            useHighlightBorder = !isHoldingSpeech,
+                        )
+                }
+                else -> {
+                    Modifier
+                        .fillMaxWidth()
+                        .glassPanel(
+                            backdrop = glassBackdrop,
+                            shape = inputShape,
+                            style = GlassDefaults.style(isDark),
+                            material = GlassMaterials.puredThinGlass(isDark),
+                            stroke = GlassEdgeStrokes.forTheme(
+                                isDark = isDark,
+                                light = GlassEdgeStrokes.SmallLight,
+                                dark = GlassEdgeStrokes.SmallDark,
+                            ),
+                            shadow = GlassShadows.Regular,
+                            shading = false,
+                            fallback = Modifier
+                                .squircleSurface(
+                                    color = inputBg,
+                                    cornerRadius = 24.dp,
+                                )
+                                .squircleBorder(
+                                    width = inputBorderWidth,
+                                    color = inputBorderColor,
+                                    cornerRadius = 24.dp,
+                                ),
+                        )
+                        .then(
+                            if (isHoldingSpeech && glassBackdrop != null && isRuntimeShaderSupported()) {
+                                Modifier.border(inputBorderWidth, inputBorderColor, inputShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                }
             }
 
             if (flatPalette != null) {
@@ -554,6 +636,16 @@ internal fun AgentChatInputBar(
                     animationSpec = tween(durationMillis = 160),
                     label = "flat_send_button_color",
                 )
+                val innerActionBg = when {
+                    useLiquidGlassInput -> if (isDark) {
+                        Color.White.copy(alpha = 0.11f)
+                    } else {
+                        Color.Black.copy(alpha = 0.06f)
+                    }
+                    appearance.chatBackground.type != ChatBackgroundType.NONE ->
+                        flatPalette.surfaceMuted.copy(alpha = 0.65f)
+                    else -> flatPalette.surfaceMuted
+                }
 
                 // 单一固定 Layout：BasicTextField 永远锚定在槽位 0，展开/收起只调整摆放位置，不搬迁组合节点、绝不掉焦点。
                 Layout(
@@ -599,7 +691,7 @@ internal fun AgentChatInputBar(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(flatPalette.surfaceMuted),
+                                        .background(innerActionBg),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     AgentAttachmentPickerButton(
@@ -667,7 +759,7 @@ internal fun AgentChatInputBar(
                                             modifier = Modifier
                                                 .size(36.dp)
                                                 .clip(CircleShape)
-                                                .background(flatPalette.surfaceMuted),
+                                                .background(innerActionBg),
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             SpeechDictationButton(

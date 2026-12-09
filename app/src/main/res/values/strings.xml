@@ -193,6 +193,11 @@
   <string name="appearance_predictive_back_summary">Enable predictive back animations</string>
   <string name="appearance_progressive_blur">Progressive blur</string>
   <string name="appearance_progressive_blur_summary">Disable for smoother performance</string>
+  <string name="appearance_liquid_glass_chrome">Liquid glass chrome</string>
+  <string name="appearance_liquid_glass_chrome_summary">Enable real-time refractive glass for chat top bar, title pill, and input bar (uses slightly more GPU)</string>
+  <string name="appearance_interface_scale">Interface scale</string>
+  <string name="appearance_interface_scale_summary" formatted="false">Adjust global display scale (75%–120%), applied on release</string>
+  <string name="appearance_interface_scale_reset">Reset</string>
   <string name="conversation_unnamed">New conversation</string>
   <string name="conversation_loading">Loading conversation…</string>
   <string name="conversation_load_failed">Failed to load conversation</string>
@@ -402,6 +407,9 @@
   <string name="ui_update_available_title">Update available</string>
   <string name="ui_update_available_message">Latest version %1$s, current version %2$s</string>
   <string name="ui_update_go_download">Download</string>
+  <string name="ui_update_badge_new_version">New version v%1$s available</string>
+  <string name="about_update_dismiss_version">Ignore version</string>
+  <string name="conversation_settings_update_attention">Settings, update available</string>
   <string name="ui_click_to_reinstall_dc60de">Click to reinstall</string>
   <string name="ui_environmental_status_5b32a1">Environment status</string>
   <string name="ui_user_skills_748e7f">Installed by you</string>
@@ -1554,6 +1562,17 @@
   <string name="route_plugin_panel">Plugin panel</string>
   <string name="appearance_show_message_timestamp">Show message time</string>
   <string name="appearance_show_message_timestamp_summary">Display send or reply time on chat messages</string>
+  <string name="appearance_enter_to_send">Enter to send</string>
+  <string name="appearance_enter_to_send_summary">Press Enter to send immediately (hardware keyboard uses Shift+Enter for newline)</string>
+  <string name="rich_video_play">Play video</string>
+  <string name="rich_video_pause">Pause video</string>
+  <string name="rich_video_fullscreen">Fullscreen</string>
+  <string name="rich_video_mute">Mute</string>
+  <string name="rich_video_unmute">Unmute</string>
+  <string name="rich_video_open_external">Open externally</string>
+  <string name="rich_video_retry">Retry</string>
+  <string name="rich_video_load_failed">Unable to play video directly</string>
+  <string name="rich_video_web_only_hint">Web link · tap to open externally</string>
   <string name="chat_action_quote_follow_up">Quote &amp; ask</string>
   <string name="chat_action_more">More</string>
   <string name="chat_action_share">Share</string>
